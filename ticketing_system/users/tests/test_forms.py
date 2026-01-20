@@ -1,6 +1,5 @@
 """Module for all Form Tests."""
 
-
 from ticketing_system.users.forms import UserAdminCreationForm
 from ticketing_system.users.models import User
 

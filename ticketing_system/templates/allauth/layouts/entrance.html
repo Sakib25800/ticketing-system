@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% block bodyclass %}bg-light{% endblock bodyclass %}
 
-{% block css %}{{ block.super }}{% endblock css %}
+{% block bodyclass %}
+  bg-light
+{% endblock bodyclass %}
+{% block css %}
+  {{ block.super }}
+{% endblock css %}
 {% block title %}
   {% block head_title %}
     Sign In

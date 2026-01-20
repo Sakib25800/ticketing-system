@@ -264,9 +264,6 @@ Session.vim
 # Auto-generated tag files
 tags
 
-# Redis dump file
-dump.rdb
-
 ### Project template
 mailpit
 ticketing_system/media/

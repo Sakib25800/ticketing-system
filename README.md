@@ -1,70 +1,240 @@
-# Ticketing System
+## Ticketing System
 
-Ticketing system for student queries
+Ticketing system for student queries.
 
-[![Built with Cookiecutter Django](https://img.shields.io/badge/built%20with-Cookiecutter%20Django-ff69b4.svg?logo=cookiecutter)](https://github.com/cookiecutter/cookiecutter-django/)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+This project was generated from Cookiecutter Django and keeps its defaults for layout, tooling, and CI; everything you need to work on it is documented here so you do not need to read the Cookiecutter Django docs.
 
-License: MIT
+## Getting up and running locally
 
-## Settings
+### Prerequisites
 
-Moved to [settings](https://cookiecutter-django.readthedocs.io/en/latest/1-getting-started/settings.html).
+Install these on your machine:
 
-## Basic Commands
+- **Python**: the version in `.python-version`
+- **uv**: see `https://docs.astral.sh/uv/getting-started/installation/`
+- **PostgreSQL**: see `https://www.postgresql.org/download/`
 
-### Setting Up Your Users
+### Initial setup
 
-- To create a **normal user account**, just go to Sign Up and fill out the form. Once you submit it, you'll see a "Verify Your E-mail Address" page. Go to your console to see a simulated email verification message. Copy the link into your browser. Now the user's email should be verified and ready to go.
+From your shell:
 
-- To create a **superuser account**, use this command:
+```bash
+git clone git@github.com:Sakib25800/ticketing-system.git
+cd ticketing-system
 
-      uv run python manage.py createsuperuser
+# Create the virtualenv + install dependencies from uv.lock
+uv sync
 
-For convenience, you can keep your normal user logged in on Chrome and your superuser logged in on Firefox (or similar), so that you can see how the site behaves for both kinds of users.
+# Install pre-commit hooks (runs linters/formatters on commit)
+uv run pre-commit install
+```
 
-### Type checks
+### Database setup
 
-Running type checks with mypy:
+Create a local PostgreSQL database:
 
-    uv run mypy ticketing_system
+```bash
+createdb --username=postgres ticketing_system
+```
 
-### Test coverage
+Set the environment variable so Django knows how to connect:
 
-To run the tests, check your test coverage, and generate an HTML coverage report:
+```bash
+export DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/ticketing_system
+```
 
-    uv run coverage run -m pytest
-    uv run coverage html
-    uv run open htmlcov/index.html
+Alternatively, you can create an `.env` file in the project root with your env variables.
 
-#### Running tests with pytest
+### Django migrations and runserver
 
-    uv run pytest
+Apply migrations:
 
-### Live reloading and Sass CSS compilation
+```bash
+uv run python manage.py migrate
+```
 
-Moved to [Live reloading and SASS compilation](https://cookiecutter-django.readthedocs.io/en/latest/2-local-development/developing-locally.html#using-webpack-or-gulp).
+Run the development server:
 
-### Email Server
+```bash
+uv run python manage.py runserver 0.0.0.0:8000
+```
 
-In development, it is often nice to be able to see emails that are being sent from your application. If you choose to use [Mailpit](https://github.com/axllent/mailpit) when generating the project a local SMTP server with a web interface will be available.
+Visit `http://127.0.0.1:8000/` in your browser.
 
-1.  [Download the latest Mailpit release](https://github.com/axllent/mailpit/releases) for your OS.
+### Creating users
 
-2.  Copy the binary file to the project root.
+- **Normal user**: Use the Sign Up form in the UI. The project simulates the verification email in the console; follow the printed verification URL to activate the account.
+- **Superuser**:
 
-3.  Make it executable:
+```bash
+uv run python manage.py createsuperuser
+```
 
-        chmod +x mailpit
+---
 
-4.  Spin up another terminal window and start it there:
+## Project structure
 
-        ./mailpit
+```text
+ticketing_system/        # Django project root & apps
+  users/                 # User model, forms, admin, views, API, tests
+  templates/             # Base templates and page templates
+  static/                # Static assets (CSS, JS, images)
 
-5.  Check out <http://127.0.0.1:8025/> to see how it goes.
+config/                  # Django settings & URLs
+  settings/
+    base.py              # Base settings shared by all envs
+    local.py             # Local development overrides
+    production.py        # Production overrides
+    test.py              # Test-specific overrides
+  urls.py                # Root URLConf
+  wsgi.py                # WSGI entrypoint
 
-Now you have your own mail server running locally, ready to receive whatever you send it.
+docs/                    # Sphinx documentation project
+tests/                   # Top-level tests (e.g., helpers, scripts)
 
-## Deployment
+utility/                 # OS dependency install scripts / apt requirements
+.github/                 # GitHub workflows and PR template
+pyproject.toml           # Tooling configuration (ruff, coverage, etc.)
+uv.lock                  # Locked dependencies for uv
+manage.py                # Django management script
+```
 
-The following details how to deploy this application.
+When you create a new app, it should live under `ticketing_system/` and be added to `LOCAL_APPS` in `config/settings/base.py`.
+
+---
+
+## Environment and settings
+
+This project is configured largely via environment variables. The most important ones for local development:
+
+- **`DJANGO_READ_DOT_ENV_FILE`**: when set to `True`, Django will read a `.env` file in the project root.
+- **`DATABASE_URL`**: PostgreSQL connection string, e.g.
+  `postgres://postgres:postgres@127.0.0.1:5432/ticketing_system`
+- **`DJANGO_DEBUG`**: `True` in development, `False` in production.
+- **`DJANGO_ACCOUNT_ALLOW_REGISTRATION`**: whether users can self-register via `django-allauth`.
+
+Other email, logging, and third‑party settings follow Cookiecutter Django’s standard env-var layout and can be inspected in `config/settings/base.py`, `local.py`, and `production.py`.
+
+---
+
+## Tooling
+
+### Ruff
+
+This project uses **Ruff** as both:
+
+- A **linter**: `ruff check`
+- A **formatter**: `ruff format`
+
+Configuration lives in `pyproject.toml` (see `tool.ruff.*`).
+See the **Commands** section for how to run Ruff in this project.
+
+### pre-commit
+
+This repo includes a `.pre-commit-config.yaml` that runs a set of checks on staged files:
+
+- Core pre-commit hooks (trailing whitespace, end-of-file fixer, JSON/TOML/XML/YAML validation, debug-statement detection, private-key detection, etc.)
+- `django-upgrade` to automatically modernize Django code to the configured target version
+- Ruff linter (`ruff-check`) and formatter (`ruff-format`)
+- `djlint` for formatting and linting Django templates
+
+---
+
+## Testing
+
+This project primarily uses **pytest** for tests, plus standard Django `manage.py test` if needed.
+See the **Commands** section for how to run tests and coverage.
+
+---
+
+## Commands
+
+```bash
+# Run all pre-commit checks (formatting, linting, template checks, etc.)
+uv run pre-commit run --all-files
+
+# Format Python code with Ruff
+uv run ruff format .
+
+# Lint Python code with Ruff
+uv run ruff check .
+
+# Run static type checks with mypy
+uv run mypy ticketing_system
+
+# Apply database migrations
+uv run python manage.py migrate
+
+# Check for missing migrations (fails if model changes are not migrated)
+uv run python manage.py makemigrations --check
+
+# Start the Django development server
+uv run python manage.py runserver 0.0.0.0:8000
+
+# Run the full pytest suite
+uv run pytest
+
+# Run tests for a single Django app
+uv run pytest ticketing_system/users
+
+# Run tests with coverage and print a coverage report
+uv run coverage run -m pytest
+uv run coverage report
+
+# Build and serve docs with live reload
+uv run make -C docs livehtml
+```
+
+---
+
+## Documentation
+
+This project uses **Sphinx** for documentation, located in the `docs/` directory.
+
+Use the Sphinx docs for anything that is **deeper than quick onboarding**, for example:
+
+- High-level architecture and design decisions
+- Detailed feature and API documentation (endpoints, request/response shapes, workflows)
+- “How to…” guides (adding a new app, extending users, ticket lifecycle, roles/permissions, etc.)
+- Operational notes (environments, settings, deployment considerations)
+
+The `README.md` should stay as the **entry point** for new contributors; when a section starts to get long or very detailed, prefer to move that detail into `docs/` and link to it from the README.
+
+See the **Commands** section for how to build and serve the docs with live reload.
+
+---
+
+## Email in development
+
+If you need to test email flows in development, you can use **Mailpit**:
+
+1. Download the Mailpit binary from `https://mailpit.axllent.org/docs/install/`.
+2. Copy it to the project root.
+3. Make it executable:
+
+   ```bash
+   chmod +x mailpit
+   ```
+
+4. Run it in another terminal:
+
+   ```bash
+   ./mailpit
+   ```
+
+5. Navigate to `http://127.0.0.1:8025/` to see incoming emails.
+
+---
+
+## References
+
+- **Cookiecutter Django**: this project was initialised from `https://cookiecutter-django.readthedocs.io/en/latest/index.html` and uses its default patterns for settings, tooling, and layout.
+
+---
+
+## Generative AI
+
+- `README.md`
+  - Refined and reworded
+- `.github/pull_request_template.md`
+  - Added band requirements
